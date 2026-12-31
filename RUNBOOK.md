@@ -11,22 +11,26 @@ docker compose up -d
 docker compose ps
 
 # Mendaftarkan konektor Debezium untuk mengawasi tabel products hanya dijalankan setelah mengecek status konektor dan hasilnya tidak running
-curl -i -X POST -H "Accept:application/json" -H "Content-Type:application/json" localhost:8083/connectors/ -d '{
+# Kredensial dibaca dari file .env di root project, jangan pernah menuliskannya langsung di sini
+set -a; source .env; set +a
+curl -i -X POST -H "Accept:application/json" -H "Content-Type:application/json" localhost:8083/connectors/ -d @- <<EOF
+{
   "name": "product-connector",
   "config": {
     "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
     "database.hostname": "postgres",
     "database.port": "5432",
-    "database.user": "asyura",
-    "database.password": "REDACTED",
-    "database.dbname": "ecommerce_product",
+    "database.user": "${DB_USER}",
+    "database.password": "${DB_PASSWORD}",
+    "database.dbname": "${DB_NAME}",
     "topic.prefix": "ecommerce",
     "plugin.name": "pgoutput",
     "table.include.list": "public.products",
     "slot.name": "product_slot",
     "publication.autocreate.mode": "filtered"
   }
-}'
+}
+EOF
 
 # Mengecek status konektor, pastikan statusnya menampilkan "RUNNING"
 curl -s http://localhost:8083/connectors/product-connector/status
